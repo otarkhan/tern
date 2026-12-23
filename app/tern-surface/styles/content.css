@@ -208,11 +208,11 @@
 	.sf-md .md ul,
 	.sf-md .md ol {
 		margin: 0 0 calc(0.5 * var(--sf-lh));
-		padding-left: calc(2 * var(--sf-cw));
+		padding-inline: calc(2 * var(--sf-cw)) 0;
 	}
 	.sf-md .md li {
 		margin: 0 0 4px;
-		padding-left: 2px;
+		padding-inline-start: 2px;
 	}
 	.sf-md .md li::marker {
 		color: var(--omp-mdListBullet, var(--t3));
@@ -230,8 +230,9 @@
 	}
 	.sf-md .md blockquote {
 		margin: 0 0 10px;
-		padding: 0 0 0 calc(1.5 * var(--sf-cw));
-		border-left: 2px solid var(--omp-mdQuoteBorder, var(--l3));
+		padding-block: 0;
+		padding-inline: calc(1.5 * var(--sf-cw)) 0;
+		border-inline-start: 2px solid var(--omp-mdQuoteBorder, var(--l3));
 		color: var(--omp-mdQuote, var(--t2));
 	}
 	.sf-md .md hr {

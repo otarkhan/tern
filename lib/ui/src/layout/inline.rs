@@ -297,6 +297,13 @@ impl AnonBox {
 			&& let NodeKind::Text(value) = &nodes[*child].kind
 			&& let Some(text) = label_text(&mut self.items)
 		{
+			if text != value
+				&& self.para.direction == text::Direction::Auto
+				&& self.para.direction.resolves_rtl(text) != self.para.direction.resolves_rtl(value)
+			{
+				self.stale();
+				return;
+			}
 			self.cache.clear();
 			if text != value {
 				text.clone_from(value);
@@ -495,6 +502,8 @@ impl AnonBox {
 			|| para.ellipsis
 			|| para.line_clamp.is_some()
 			|| para.fit.is_some()
+			|| (para.direction == text::Direction::Auto
+				&& para.direction.resolves_rtl(value) != old.paragraph.is_rtl())
 		{
 			return None;
 		}
@@ -1011,11 +1020,7 @@ pub(super) fn measure(
 	{
 		let doc = &mut *tree.doc;
 		if !doc.layout.anon[k].built {
-			let direction = if mode.is_vertical() {
-				style::direction(doc, doc.layout.anon[k].holder)
-			} else {
-				text::Direction::Ltr
-			};
+			let direction = style::direction(doc, doc.layout.anon[k].holder);
 			doc.layout.anon[k].build(&doc.nodes, &mut doc.fonts, direction);
 		}
 	}

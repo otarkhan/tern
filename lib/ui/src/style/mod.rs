@@ -444,9 +444,9 @@ impl MatchSig {
 pub struct ComputedStyle {
 	/// In groups shared with the parent's, the undeclared style's and
 	/// earlier versions of this style ([`groups`]).
-	values:             Values,
+	values: Values,
 	/// Custom properties in scope.
-	pub vars:           Rc<Vars>,
+	pub vars: Rc<Vars>,
 	/// Some value read viewport units: a resize re-cascades the element
 	/// ([`viewport_changed`]).
 	pub reads_viewport: bool,
@@ -454,9 +454,13 @@ pub struct ComputedStyle {
 	/// through `var()`): it computes differently under the other color
 	/// scheme. An element without one takes an inherited `color-scheme`
 	/// change as a copy instead of a cascade ([`spares`]).
-	pub reads_scheme:   bool,
+	pub reads_scheme: bool,
 	/// Relative lengths that depend on the document root or font selection.
-	length_reads:       LengthReads,
+	length_reads: LengthReads,
+	/// Whether `direction` was declared on this element (not inherited), so
+	/// an author rule overrides `dir="auto"` without a parent's direction
+	/// doing the same.
+	pub(crate) direction_declared: bool,
 }
 
 impl Default for ComputedStyle {
@@ -474,11 +478,12 @@ thread_local! {
 /// Every longhand registered so far at its initial value.
 fn initial_now() -> Rc<ComputedStyle> {
 	Rc::new(ComputedStyle {
-		values:         Values::from_fn(groups::initial_value),
-		vars:           Rc::default(),
-		reads_viewport: false,
-		reads_scheme:   false,
-		length_reads:   LengthReads::default(),
+		values:             Values::from_fn(groups::initial_value),
+		vars:               Rc::default(),
+		reads_viewport:     false,
+		reads_scheme:       false,
+		length_reads:       LengthReads::default(),
+		direction_declared: false,
 	})
 }
 
@@ -504,11 +509,19 @@ impl ComputedStyle {
 	/// or the parent's change for a map that is the parent's), so a restyle
 	/// does not compare them name by name again.
 	fn differs(&self, other: &Self, vars: VarMask) -> bool {
-		let Self { values, vars: map, reads_viewport, reads_scheme, length_reads } = self;
+		let Self {
+			values,
+			vars: map,
+			reads_viewport,
+			reads_scheme,
+			length_reads,
+			direction_declared,
+		} = self;
 		*values != other.values
 			|| *reads_viewport != other.reads_viewport
 			|| *reads_scheme != other.reads_scheme
 			|| *length_reads != other.length_reads
+			|| *direction_declared != other.direction_declared
 			|| (!Rc::ptr_eq(map, &other.vars) && !vars.is_empty())
 	}
 
@@ -2629,10 +2642,11 @@ fn direction_changed(doc: &mut Document, root: NodeId, name: Atom) {
 			continue;
 		}
 		pending.extend_from_slice(&n.children);
-		if n.tag().is_some_and(Tag::is_text_field) {
+		if n.tag().is_some() {
 			doc.relayout(id);
 		}
 	}
+	doc.reset_anon(root);
 }
 
 /// How an element changes for the `:has()`s that may test it
@@ -4763,6 +4777,7 @@ fn revar(doc: &Document, node: NodeId, parent: VarMask) -> Revar {
 		reads_viewport: base.reads_viewport,
 		reads_scheme: base.reads_scheme,
 		length_reads: base.length_reads,
+		direction_declared: base.direction_declared,
 	};
 	Revar::Swapped(Box::new(style), changed)
 }
@@ -5605,6 +5620,12 @@ pub fn set_direction(
 	direction: text::Direction,
 	text: &str,
 ) {
+	if direction == text::Direction::Auto
+		&& style.direction_declared
+		&& style.keyword(Property::Direction) == Some(Keyword::Rtl)
+	{
+		return;
+	}
 	if direction != text::Direction::Ltr
 		&& !(para.writing_mode.is_vertical()
 			&& para.span_style.orientation == text::TextOrientation::Upright)

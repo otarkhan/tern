@@ -933,7 +933,16 @@ fn compute(
 	}
 	let values = values.finish(input.old_values);
 	let length_reads = reads.get();
-	ComputedStyle { values, vars, reads_viewport: length_reads.viewport, reads_scheme, length_reads }
+	let direction = Property::Direction.index();
+	let direction_declared = declared.mask[direction / 64] & (1 << (direction % 64)) != 0;
+	ComputedStyle {
+		values,
+		vars,
+		reads_viewport: length_reads.viewport,
+		reads_scheme,
+		length_reads,
+		direction_declared,
+	}
 }
 
 /// Computes CSS absolute sizes against the default 16px medium size, and

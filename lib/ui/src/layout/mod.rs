@@ -417,6 +417,24 @@ pub(crate) fn layout(doc: &mut Document) {
 	tree::run(doc);
 }
 
+impl Document {
+	/// Drops the built paragraphs of anonymous inline boxes under `root`, so a
+	/// `dir` change lays them out in the new direction.
+	pub(crate) fn reset_anon(&mut self, root: NodeId) {
+		let nodes = &self.nodes;
+		for a in self.layout.anon.values_mut() {
+			let mut at = Some(a.holder);
+			while let Some(n) = at {
+				if n == root {
+					a.stale();
+					break;
+				}
+				at = nodes[n].parent;
+			}
+		}
+	}
+}
+
 /// The node whose border box `node`'s `x`/`y` are relative to.
 pub fn layout_parent(doc: &Document, node: NodeId) -> Option<NodeId> {
 	doc.nodes[node].layout.parent.or_else(|| doc.parent(node))
