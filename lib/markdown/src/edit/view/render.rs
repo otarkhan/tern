@@ -124,7 +124,13 @@ fn child(ui: &mut Document, parent: NodeId, tag: Tag, classes: &[&str]) -> NodeI
 /// Whether a block's first strong character reads right to left: lists and
 /// quotes wear `md-rtl` so their CSS logical spacing follows the text.
 pub(super) fn block_rtl(node: &Node) -> bool {
-	stencil_ui::text::Direction::Auto.resolves_rtl(&node.text_content())
+	fn first(node: &Node) -> Option<bool> {
+		if let Some(text) = node.text() {
+			return stencil_ui::text::first_strong_rtl(text);
+		}
+		(0..node.child_count()).find_map(|i| first(node.child(i)))
+	}
+	first(node).unwrap_or(false)
 }
 
 /// The default DOM of `node` (not text): its element and content element.

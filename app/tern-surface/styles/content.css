@@ -259,10 +259,16 @@
 	}
 	.sf-md .md tr:not(.md-det) > :is(th, td):first-child {
 		position: sticky;
-		left: 0;
+		inset-inline-start: 0;
 		z-index: 1;
 		animation: sf-tbl-pin linear both;
 		animation-timeline: --tbl;
+	}
+	.sf-md .md :is(.md-rtl, .md-rtl-tbl) tr:not(.md-det) > :is(th, td):first-child {
+		animation-name: sf-tbl-pin-rtl;
+	}
+	.sf-md .md .tbl.md-rtl-tbl {
+		animation-name: sf-tbl-edge-rtl;
 	}
 }
 @keyframes sf-tbl-pin {
@@ -275,6 +281,16 @@
 	}
 }
 
+@keyframes sf-tbl-pin-rtl {
+	1%,
+	to {
+		background-color: var(--composer-face);
+		/* not the composer's blur: under the veil it looks the same and costs a blur pass per row */
+		backdrop-filter: opacity(0);
+		box-shadow: -1px 0 0 var(--l1);
+	}
+}
+
 @keyframes sf-tbl-edge {
 	from,
 	96% {
@@ -284,6 +300,16 @@
 	   knockout (sf-tbl-pin) erases the table's columns and not the pane behind them */
 	to {
 		mask-image: linear-gradient(90deg, #000 calc(100% - 32px), #000);
+	}
+}
+
+@keyframes sf-tbl-edge-rtl {
+	from,
+	96% {
+		mask-image: linear-gradient(270deg, #000 calc(100% - 32px), transparent);
+	}
+	to {
+		mask-image: linear-gradient(270deg, #000 calc(100% - 32px), #000);
 	}
 }
 

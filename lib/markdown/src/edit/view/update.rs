@@ -90,12 +90,15 @@ impl Renderer<'_> {
 			return false;
 		}
 		let dom = self.tree.get(id).dom;
-		let rtl = super::render::block_rtl(node);
 		match node.kind() {
 			NodeType::Blockquote | NodeType::BulletList | NodeType::OrderedList => {
+				let rtl = super::render::block_rtl(node);
 				self.ui.toggle_class(dom, "md-rtl", rtl);
 			},
-			NodeType::Table => self.ui.toggle_class(dom, "md-rtl-tbl", rtl),
+			NodeType::Table => {
+				let rtl = super::render::block_rtl(node);
+				self.ui.toggle_class(dom, "md-rtl-tbl", rtl);
+			},
 			_ => {},
 		}
 		self.update_inner(id, node);

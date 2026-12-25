@@ -3,6 +3,7 @@
 	direction: rtl;
 }
 .md-rtl-tbl > table {
+	direction: rtl;
 	margin-left: auto;
 }
 .md {

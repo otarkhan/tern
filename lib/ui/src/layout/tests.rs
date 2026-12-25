@@ -1559,6 +1559,110 @@ fn inherited_css_direction_does_not_override_dir_auto() {
 }
 
 #[test]
+fn local_css_direction_overrides_dir_auto_and_logical_sides_agree() {
+	let mut d = doc(
+		".p{font:14px/20px sans-serif;width:300px}
+		 .ltr{direction:ltr;padding-inline-start:12px}
+		 .rtl{direction:rtl;padding-inline-start:18px}",
+	);
+	let body = d.body();
+	let ltr = el(&mut d, body, Tag::Div, "p ltr");
+	d.set_attr(ltr, "dir", "auto");
+	d.append_text(ltr, "مرحبا");
+	let rtl = el(&mut d, body, Tag::Div, "p rtl");
+	d.set_attr(rtl, "dir", "auto");
+	d.append_text(rtl, "Hello");
+	d.flush();
+
+	let para = |n| d.node(n).layout.inline.as_ref().unwrap().paragraph.clone();
+	let left = para(ltr);
+	assert!(!left.is_rtl(), "author direction:ltr overrides dir=auto");
+	let left_edge = left.lines[0]
+		.runs
+		.iter()
+		.map(|r| r.x)
+		.fold(f32::INFINITY, f32::min);
+	assert!(left_edge < 1.0, "the paragraph aligns left: starts at {left_edge}");
+	assert_eq!(d.node(ltr).layout.padding.left, 12.0);
+	assert_eq!(d.node(ltr).layout.padding.right, 0.0);
+
+	let right = para(rtl);
+	assert!(right.is_rtl(), "author direction:rtl overrides dir=auto");
+	assert_eq!(d.node(rtl).layout.padding.left, 0.0);
+	assert_eq!(d.node(rtl).layout.padding.right, 18.0);
+}
+
+#[test]
+fn explicit_dir_ltr_overrides_inherited_rtl_quote() {
+	let mut d = doc(
+		".quote{direction:rtl;padding-inline-start:20px}
+		 .code{padding-inline-start:8px}
+		 .p{font:14px/20px sans-serif}",
+	);
+	let body = d.body();
+	let quote = el(&mut d, body, Tag::Blockquote, "quote");
+	let code = el(&mut d, quote, Tag::Div, "code");
+	d.set_attr(code, "dir", "ltr");
+	d.append_text(code, "مرحبا");
+	d.flush();
+
+	let para = d
+		.node(code)
+		.layout
+		.inline
+		.as_ref()
+		.unwrap()
+		.paragraph
+		.clone();
+	assert!(!para.is_rtl(), "dir=ltr under an RTL quote stays left to right");
+	let left_edge = para.lines[0]
+		.runs
+		.iter()
+		.map(|r| r.x)
+		.fold(f32::INFINITY, f32::min);
+	assert!(left_edge < 1.0, "the paragraph aligns left: starts at {left_edge}");
+	assert_eq!(d.node(quote).layout.padding.left, 0.0);
+	assert_eq!(d.node(quote).layout.padding.right, 20.0);
+	assert_eq!(d.node(code).layout.padding.left, 8.0);
+	assert_eq!(d.node(code).layout.padding.right, 0.0);
+}
+
+#[test]
+fn direction_css_rule_invalidates_auto_layout() {
+	let mut d = doc(".p{font:14px/20px sans-serif;width:300px}.rtl{direction:rtl}");
+	let body = d.body();
+	let parent = el(&mut d, body, Tag::Div, "rtl");
+	let p = el(&mut d, parent, Tag::Div, "p");
+	d.set_attr(p, "dir", "auto");
+	d.append_text(p, "Hello");
+	d.flush();
+	let para = |d: &Document| d.node(p).layout.inline.as_ref().unwrap().paragraph.clone();
+	assert!(!para(&d).is_rtl(), "English under dir=auto starts left to right");
+	assert!(
+		para(&d).lines[0]
+			.runs
+			.iter()
+			.map(|r| r.x)
+			.fold(f32::INFINITY, f32::min)
+			< 1.0,
+		"and left aligned"
+	);
+
+	let errors = d.add_sheet("late.css", ".override{direction:rtl}");
+	assert!(errors.is_empty(), "{errors:?}");
+	d.add_class(p, "override");
+	d.flush();
+	let changed = para(&d);
+	assert!(changed.is_rtl(), "a local direction:rtl rule invalidates the auto paragraph");
+	let left = changed.lines[0]
+		.runs
+		.iter()
+		.map(|r| r.x)
+		.fold(f32::INFINITY, f32::min);
+	assert!(left > 20.0, "and right aligns it: starts at {left}");
+}
+
+#[test]
 fn marker_takes_a_line_in_an_item_without_line_boxes() {
 	// Chrome's numbers for the same page: an item no line box carries the
 	// marker on holds the marker's line, so `1.` never lies over what follows.

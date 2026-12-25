@@ -1470,8 +1470,7 @@ impl<'a> Tree<'a> {
 		para.ellipsis = false;
 		// `dir`: right-to-left and mixed values lay out bidirectionally, and
 		// `text-align: start` follows the direction.
-		let direction = style::direction(self.doc, n);
-		style::set_direction(&mut para, &node.style.computed, direction, &content);
+		style::set_direction(&mut para, &node.style.computed, &content);
 		para.span_style.raise = style::text_baseline_shift(&node.style.computed, &mut self.doc.fonts);
 		let items =
 			[text::InlineItem::Text { text: content, style: style::text_style(&style), span: 0 }];

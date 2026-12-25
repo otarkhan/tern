@@ -319,8 +319,9 @@ impl AnonBox {
 	/// paragraphs laid out from it stand when the items and the paragraph
 	/// settings are what they were shaped from (but for the sizes of atomic
 	/// boxes, which every measure takes afresh); else they are dropped.
-	fn build(&mut self, nodes: &Nodes, fonts: &mut text::FontSystem, direction: text::Direction) {
+	fn build(&mut self, nodes: &Nodes, fonts: &mut text::FontSystem) {
 		let holder = &nodes[self.holder].style.computed;
+		let direction = holder.text_direction();
 		let raise = style::text_baseline_shift(holder, fonts);
 		// The first text item supplies the root strut. A direct label uses
 		// the holder's style and can supply it itself unless its baseline
@@ -367,7 +368,7 @@ impl AnonBox {
 				}
 			}
 		}
-		style::set_direction(&mut self.para, holder, direction, &content);
+		style::set_direction(&mut self.para, holder, &content);
 		self.built = true;
 		let (items, para) = shaped_from;
 		if self.shaped.is_some() && para == self.para && same_but_boxes(&items, &self.items) {
@@ -1020,8 +1021,7 @@ pub(super) fn measure(
 	{
 		let doc = &mut *tree.doc;
 		if !doc.layout.anon[k].built {
-			let direction = style::direction(doc, doc.layout.anon[k].holder);
-			doc.layout.anon[k].build(&doc.nodes, &mut doc.fonts, direction);
+			doc.layout.anon[k].build(&doc.nodes, &mut doc.fonts);
 		}
 	}
 	let a = &mut tree.doc.layout.anon[k];
